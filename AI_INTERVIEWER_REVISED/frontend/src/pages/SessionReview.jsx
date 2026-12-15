@@ -16,31 +16,36 @@ const formatDuration = (start, end) => {
 };
 
 const sanitizeQuestionText = (text) => {
+    if (typeof text !== 'string') return '';
+
     return text.replace(/^\d+[\s\.\)]+/, '').trim();
 };
 
+
 const formatIdealAnswer = (text) => {
     try {
-        if (!text) return "Pending evaluation.";
+        if (typeof text !== 'string' || !text.trim()) {
+            return "Pending evaluation.";
+        }
 
         let cleanText = text.trim();
 
-        // 1. Remove Markdown code blocks if the AI added them (e.g., ```json ... ```)
+        // Remove Markdown code blocks
         if (cleanText.startsWith('```')) {
-            cleanText = cleanText.replace(/^```(json)?/, '').replace(/```$/, '').trim();
+            cleanText = cleanText
+                .replace(/^```(json)?/, '')
+                .replace(/```$/, '')
+                .trim();
         }
 
-        // 2. Check if it's a JSON object
+        // Check if it is a JSON object
         if (cleanText.startsWith('{') && cleanText.endsWith('}')) {
             const parsed = JSON.parse(cleanText);
 
-            // Scenario A: The "Merged" Hallucination (Fixes Screenshot 266)
-            // The AI put the score object inside the answer. We extract just the answer.
             if (parsed.verbalAnswer || parsed.idealAnswer || parsed.idealanswer) {
                 return parsed.verbalAnswer || parsed.idealAnswer || parsed.idealanswer;
             }
 
-            // Scenario B: Structured Explanation (Fixes Screenshot 267/268)
             const explanation = parsed.explanation || parsed.understanding || "";
             const code = parsed.code || parsed.codeExample || parsed.example || "";
 
@@ -49,11 +54,10 @@ const formatIdealAnswer = (text) => {
             }
         }
 
-        // Scenario C: It's just a normal string
-        return text;
+        return cleanText;
+
     } catch (e) {
-        // If parsing fails, just show the raw text so nothing crashes
-        return text;
+        return typeof text === 'string' ? text : "Pending evaluation.";
     }
 };
 
